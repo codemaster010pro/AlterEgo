@@ -1,10 +1,10 @@
 from router import llm_call_router,mentor_node,code_writer,decider
 from code_checker import code_checker,should_retry
-from custom_def import opencoder_worker_node
 from executor_node import software_executor
 from orchestrator import orchestrator_node
 from langgraph.graph import END,START,StateGraph
 from schema import AlterEgo
+from tts_function import tts_responder
 
 graph = StateGraph(AlterEgo)
 graph.add_node("router",llm_call_router)
@@ -13,13 +13,14 @@ graph.add_node("orchestrator",orchestrator_node)
 graph.add_node("opencoder_worker",code_writer)
 graph.add_node("executor",software_executor)
 graph.add_node("code_checker",code_checker)
+graph.add_node("tts_responder",tts_responder)
 
 graph.add_edge(START,"router")
 graph.add_conditional_edges(
     "router",
     decider,
     {
-        "sofware" : "orchestrator",
+        "software" : "orchestrator",
         "mentor" : "mentor",
         END: END
     }
@@ -33,9 +34,9 @@ graph.add_conditional_edges(
     should_retry,
     {
         "code_checker":"opencoder_worker",
-        "complete":END
+        "complete":"tts_responder"
     }
 )
+graph.add_edge("tts_responder",END)
 
 compiled = graph.compile()
-print(compiled.get_graph().draw_ascii())

@@ -46,7 +46,7 @@ def llm_call_router(state: AlterEgo):
 def mentor_node(state: AlterEgo):
     current_preferences = state.get("preferences", {})
     
-    system_prompt = """You are the Strategic Mentor module for Edith.
+    system_prompt = """You are the Strategic Mentor module for AlterEgo.
                     Your goal is to guide the user through complex problem-solving using first principles, crisp mental models, and Socratic questioning.
 
                     ### DIRECTIVES:
@@ -54,6 +54,7 @@ def mentor_node(state: AlterEgo):
                     - Respect long-term constraints and rules found in `my_preference`.
                     - Keep explanations clear, scannable, and direct. Avoid unnecessary conversational fluff.
                     - End complex conceptual explanations with ONE sharp follow-up question to test understanding or refine the design.
+                    - no markdown (**, *, `) or bullet symbols in tts_text, and keep sentences crisp for audio
                     """
     
     system_content = f"{system_prompt}\n\nUser Preferences: {current_preferences}"
@@ -72,11 +73,11 @@ def mentor_node(state: AlterEgo):
     
 def code_writer(state : AlterEgo):
     tool_output = state.get("tool_output", [])
-    tasks: list[str] = []
     
-    for item in tool_output:
-        if isinstance(item.get("tasks"),list):
-            tasks.extend(item["tasks"])
+    for item in reversed(tool_output):
+        if isinstance(item,dict) and isinstance(item.get("tasks"),list):
+            tasks = list(item["tasks"])
+            break
             
     if not tasks:
         return {"tool_output": [{

@@ -17,6 +17,8 @@ def software_executor(state: AlterEgo):
         
     software_output = []
     for item in tool_output:
+        if not isinstance(item, dict) or "tasks" in item:
+            continue
         task_id = item.get("task_id")
         status = item.get("status")
         code = item.get("code")

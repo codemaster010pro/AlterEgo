@@ -1,4 +1,5 @@
 import docker
+import base64
 
 class docker_sandbox:
     """sandbox for runing code from opencode to test its functionality,
@@ -26,8 +27,12 @@ class docker_sandbox:
                 nano_cpus=500000000,
                 network_mode="none",
             )
-            formatted_code = code.replace('"', '\\"').replace('\n', '\\n')
-            formatted_cmd = f"python3 -c \"{formatted_code}\""
+            encoded_code = base64.b64encode(code.encode("utf-8")).decode("ascii")
+            formatted_cmd = [
+                "sh",
+                "-c",
+                f"printf '%s' '{encoded_code}' | base64 -d > /tmp/run_script.py && python3 /tmp/run_script.py",
+]
             
             execution = container.exec_run(
                 cmd = formatted_cmd,
