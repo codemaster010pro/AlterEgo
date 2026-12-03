@@ -40,3 +40,6 @@ microcontroller in c++,paried with a real time **livekit** voice and HUD text br
 | `tts_function.py` | Text-to-speech helper functions |
 | `Dockerfile` | Container definition including sandboxed code execution support |
 | `requirements.txt` | Python dependencies for the assistant and execution backend |
+
+# Decleration for AI
+**connection.py** and **hardware_code** is coded with AI.But the whole AI coding ratio is still less than 20 to 25%
