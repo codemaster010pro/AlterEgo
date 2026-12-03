@@ -1,10 +1,13 @@
 from dotenv import load_dotenv
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession, Agent, inference, room_io, TurnHandlingOptions
+from livekit.agents import AgentServer, AgentSession, Agent, inference, room_io, TurnHandlingOptions, llm, StopResponse
 from livekit.plugins import ai_coustics,openai,deepgram,silero
 from openai import AsyncOpenAI
 import os
 import asyncio
+from main import compiled
+
+
 
 load_dotenv()
 
@@ -12,6 +15,46 @@ class Assistant(Agent):
     def __init__(self) -> None:
         super().__init__(
         instructions = """You are AlterEgo smart glasses AI. Answer in 1 short sentence. ASCII text only.""")
+
+    async def on_user_turn_completed(
+        self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage):
+        user_text = (new_message.text_content or "").strip()
+        if not user_text:
+            raise StopResponse()
+
+        print(f"[GRAPH] Invoking AlterEgo for: {user_text!r}")
+
+        initial_state = {
+            "messages": [],
+            "preferences": {},
+            "stt_text": user_text,
+            "tool_output": [],
+            "retry_count": 0,
+            "tts_text": None,
+        }
+
+        async def delayed_ack():
+            await asyncio.sleep(1)
+            try:
+                await self.session.say("working on it.", allow_interruptions=False)
+            except RuntimeError:
+                pass
+
+        ack_task = asyncio.create_task(delayed_ack())
+        try:
+            result = await compiled.ainvoke(initial_state)
+        finally:
+            ack_task.cancel()
+
+        reply = (result.get("tts_text") or "").strip()
+
+        if reply:
+            try:
+                await self.session.say(reply)
+            except RuntimeError:
+                pass
+
+        raise StopResponse()    
 
 server = AgentServer()
 
@@ -29,7 +72,7 @@ async def AtlerEgo(ctx: agents.JobContext):
             language="en",
             interim_results=True,
             smart_format=False,  
-            endpointing_ms=300),
+            endpointing_ms=1000),
                
         llm=openai.LLM(
             model="openai/gpt-oss-20b",
@@ -47,11 +90,11 @@ async def AtlerEgo(ctx: agents.JobContext):
             turn_detection="vad",
             endpointing={
                 "mode": "fixed",
-                "min_delay": 0.3,
-                "max_delay": 1.0,
+                "min_delay": 1.2,
+                "max_delay": 2.5,
             },
             preemptive_generation={
-                "enabled": True,
+                "enabled": False,
                 "preemptive_tts": False,
             },
         ),
